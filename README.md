@@ -463,6 +463,20 @@ POST → servicio de missions → límite por ACL de regulations
 
 **Resultado comprobado:** 59 → una alerta SYSTEM_ERROR; 60 → ninguna; ambas misiones se registran. La comprobación inicial de esos valores quedó en SQL. Se verificó además la duplicidad del día cerca de medianoche. Las pruebas finales repetirán las fronteras LEO, MEO y GEO por HTTP. Estimación conservadora antes del GET: **6/20**, con reglas e integración parcialmente cubiertas; la revisión completa vendrá al final.
 
-### Siguiente contexto: monitoring, GET de alertas, minutos 120-135
+### Commit 09: GET de monitoring, minutos 120-135
 
-Exponer únicamente GET `/api/v1/alerts`, convertir las entidades a recursos con assembler e incluir fechas de registro y auditoría.
+**Contexto trabajado: monitoring, interfaces REST.** Mensaje: `feat(api): expose stored alerts with auditing`.
+
+1. Crear `monitoring.interfaces.rest.resources.AlertResource` como record con id, satelliteCode String, AlertType, registeredAt, createdAt y updatedAt. No devolver la entidad directamente.
+2. Crear `interfaces.rest.transform.AlertResourceFromEntityAssembler` como clase final con constructor privado y método estático. Copiar los campos y convertir `entity.getSatelliteCode().value().toString()` a la representación pública.
+3. Crear AlertsController en interfaces.rest con @RestController y @RequestMapping `/api/v1/alerts`, produces application/json.
+4. Inyectar AlertQueryService por constructor. Añadir solo @GetMapping. El método crea GetAllAlertsQuery, obtiene la lista, transforma cada entidad con el assembler y responde 200 con la lista completa. Una base sin alertas devuelve `[]`, no 404.
+5. Documentar @Tag, @Operation y respuesta 200 en inglés. No añadir POST de alertas: las genera el proceso interno del evento.
+6. Compilar, arrancar y llamar a GET `/api/v1/alerts`. Comprobar que aparece la alerta SYSTEM_ERROR del bloque anterior y que contiene registeredAt y ambas fechas de auditoría.
+7. Abrir `/v3/api-docs`: deben existir exactamente dos rutas de negocio y sus métodos: POST mission-assignments y GET alerts. No confundir estas rutas con los endpoints de documentación del framework.
+
+**Verificado:** GET 200, UUID String y todos los campos requeridos en la alerta; OpenAPI enumera exactamente las dos operaciones pedidas. Estimación provisional: **10/20** (C01 2 + C02 4 + C03 4), sujeta a revisión final de todo el flujo y evaluación del docente. Las reglas e integración ya tienen evidencia parcial, que se revisará en los dos bloques finales.
+
+### Siguientes bloques: integración y revisión, minutos 135-165
+
+Completar documentación de código y errores, revisar convenciones, verificar fronteras y casos inválidos, y preparar la entrega sin archivos locales ni secretos.
