@@ -14,6 +14,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfiguration {
 
+    /** Creates the OpenApiConfiguration base component. */
+    public OpenApiConfiguration() {
+    }
+
+
     /**
      * Builds the API metadata consumed by SpringDoc and Swagger UI.
      *

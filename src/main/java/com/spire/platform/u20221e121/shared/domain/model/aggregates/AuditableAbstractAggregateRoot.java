@@ -26,6 +26,11 @@ import java.time.LocalDateTime;
 public abstract class AuditableAbstractAggregateRoot<T extends AbstractAggregateRoot<T>>
         extends AbstractAggregateRoot<T> {
 
+    /** Creates the AuditableAbstractAggregateRoot base component. */
+    protected AuditableAbstractAggregateRoot() {
+    }
+
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

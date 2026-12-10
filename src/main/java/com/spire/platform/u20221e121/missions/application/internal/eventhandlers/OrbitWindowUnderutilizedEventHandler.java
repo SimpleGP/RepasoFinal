@@ -5,15 +5,25 @@ import com.spire.platform.u20221e121.missions.domain.model.events.OrbitWindowUnd
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
-/** Handles the mission event synchronously within the registration transaction. @author u20221e121 */
+/**
+ * Handles the mission event synchronously within the registration transaction.
+ * @author u20221e121
+ */
 @Service
 public class OrbitWindowUnderutilizedEventHandler {
     private final ExternalAlertService externalAlertService;
+    /**
+     * Creates OrbitWindowUnderutilizedEventHandler with its required dependencies.
+     * @param externalAlertService outbound monitoring ACL
+     */
     public OrbitWindowUnderutilizedEventHandler(ExternalAlertService externalAlertService) {
         this.externalAlertService = externalAlertService;
     }
 
-    /** @param event underutilized orbit window registered by the mission aggregate */
+    /**
+     * Handles the domain event through the outbound monitoring ACL.
+     * @param event underutilized orbit window registered by the mission aggregate
+     */
     @EventListener
     public void on(OrbitWindowUnderutilizedEvent event) {
         externalAlertService.registerUnderutilizationAlert(event.satelliteCode());

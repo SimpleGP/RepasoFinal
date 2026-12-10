@@ -6,11 +6,11 @@ Final exam practice for Open Source Applications Development.
 - Project and ZIP: `eb7747u20221e121` and `eb7747u20221e121.zip`.
 - Root package: `com.spire.platform.u20221e121`.
 - Repository: `RepasoFinal`.
-- Full JavaDoc author name: pending confirmation; the student code is provisional.
+- Author identifier: `u20221e121`; personal names are omitted at the student's request.
 
 ## Current milestone
 
-This restarted history contains blocks 01-03: simulated minutes 0-45 of a 170-minute exam. Bootstrap, shared components, and the regulations model, services, and startup seeding are implemented. The mission and alert endpoints remain pending. Commit timestamps are real.
+Implementation through block 10 is complete. Regulations, missions, monitoring, shared components, the two requested endpoints, and the event/ACL integration are implemented. Final verification and delivery are recorded in block 11 below. Commit timestamps are real; the 15-minute intervals describe simulated exam milestones.
 
 ## Bounded contexts
 
@@ -23,7 +23,7 @@ There are three business bounded contexts, plus reusable shared components:
 | `monitoring` | Alert registration and retrieval | `Alert` |
 | `shared` | Auditing, naming strategy, API configuration | Common building blocks |
 
-Each context uses domain, application, infrastructure, and interfaces as needed, following Learning Center Platform. Shared and the regulations model, persistence, and startup services are implemented. Missions and monitoring remain pending; the regulations ACL will be added when integrating missions. No regulations REST endpoint is required by the exam.
+Each context uses domain, application, infrastructure, and interfaces as needed, following Learning Center Platform. Regulations supplies its lookup facade; missions uses ACL adapters to consult regulations and register monitoring alerts. SatelliteCode is a shared immutable UUID value object. There is no regulations REST endpoint or alert creation endpoint because neither is requested.
 
 ## Requirements
 
@@ -38,7 +38,7 @@ The application and isolated MySQL 8.4.13 instance are running for this practice
 - Swagger: <http://localhost:8080/swagger-ui/index.html>
 - OpenAPI JSON: <http://localhost:8080/v3/api-docs>
 
-There are no business operations yet. A 404 at / is expected because there is no home page.
+Use POST `/api/v1/mission-assignments` and GET `/api/v1/alerts`. The Swagger examples can be sent directly; repeating a satellite/day returns 409. A 404 at / is expected because there is no home page.
 
 To run again on this prepared computer:
 
@@ -66,7 +66,7 @@ $env:DATABASE_PASSWORD = 'YOUR_MYSQL_PASSWORD'
 .\mvnw.cmd spring-boot:run
 ```
 
-The default URL is jdbc:mysql://localhost:3306/spire?createDatabaseIfNotExist=true&serverTimezone=UTC. Override DATABASE_URL if necessary. The server port is 8080. No local passwords are committed.
+The default URL is jdbc:mysql://localhost:3306/spire?createDatabaseIfNotExist=true&connectionTimeZone=LOCAL&preserveInstants=false. Override DATABASE_URL if necessary. The server port is 8080. No local passwords are committed.
 
 ## Verified result
 
@@ -74,7 +74,7 @@ The default URL is jdbc:mysql://localhost:3306/spire?createDatabaseIfNotExist=tr
 - Spring Boot started with MySQL 8.4.13 and initialized JPA.
 - Swagger HTTP 200 and valid OpenAPI JSON with zero business paths.
 
-Provisional rubric coverage: **2/20**, attributed to build and execution, subject to the instructor's assessment. Endpoints, rules, complete organization, and full code quality remain pending. Security, CORS, and automated testing are outside the exam scope.
+Both requested operations and their supporting rules are implemented. The final verification and provisional rubric assessment are recorded at the end of this README. The instructor assigns the actual grade. Security, CORS, and automated testing are outside the delivered exam scope; manual HTTP and SQL verification is documented.
 
 See [the Spanish step-by-step guide](docs/paso-a-paso.md).
 
@@ -357,7 +357,7 @@ La carga inicial de OrbitThreshold ya aporta una regla del enunciado y evidencia
 
 **Contexto trabajado: missions.** Se modela una misión válida antes de escribir repositorios o controllers. No hay endpoint de registro todavía.
 
-1. En IntelliJ, crear `missions.domain.model.valueobjects` debajo del paquete raíz. Crear [SatelliteCode.java](src/main/java/com/spire/platform/u20221e121/missions/domain/model/valueobjects/SatelliteCode.java) como record `@Embeddable` que contiene un `UUID`. El constructor con String utiliza `UUID.fromString`, exige formato canónico 8-4-4-4-12 y verifica versión 4 y variante RFC 4122. No usar `UUID.randomUUID()`: el código del satélite lo proporciona el cliente.
+1. En IntelliJ, crear `missions.domain.model.valueobjects` debajo del paquete raíz. Crear [SatelliteCode.java](src/main/java/com/spire/platform/u20221e121/shared/domain/model/valueobjects/SatelliteCode.java) como record `@Embeddable` que contiene un `UUID`. El constructor con String utiliza `UUID.fromString`, exige formato canónico 8-4-4-4-12 y verifica versión 4 y variante RFC 4122. No usar `UUID.randomUUID()`: el código del satélite lo proporciona el cliente.
 2. En el mismo paquete crear [MissionAssignmentStatus.java](src/main/java/com/spire/platform/u20221e121/missions/domain/model/valueobjects/MissionAssignmentStatus.java), enum con SCHEDULED y REJECTED en el orden del enunciado. Se persiste como String para que la base sea legible y no dependa del ordinal. El enunciado no indica una condición de rechazo automático.
 3. Crear `missions.domain.model.commands` y [CreateMissionAssignmentCommand.java](src/main/java/com/spire/platform/u20221e121/missions/domain/model/commands/CreateMissionAssignmentCommand.java). El record transporta satelliteCode como String, orbitClass, estimatedDuration, status y requestedAt. No incluye ID, createdAt ni updatedAt: esos valores los genera el sistema. El comando es un portador inmutable y el agregado verifica sus reglas locales.
 4. Crear `missions.domain.model.aggregates` y [MissionAssignment.java](src/main/java/com/spire/platform/u20221e121/missions/domain/model/aggregates/MissionAssignment.java). Extender `AuditableAbstractAggregateRoot<MissionAssignment>` para heredar identidad, fechas y soporte de eventos.
@@ -477,6 +477,21 @@ POST → servicio de missions → límite por ACL de regulations
 
 **Verificado:** GET 200, UUID String y todos los campos requeridos en la alerta; OpenAPI enumera exactamente las dos operaciones pedidas. Estimación provisional: **10/20** (C01 2 + C02 4 + C03 4), sujeta a revisión final de todo el flujo y evaluación del docente. Las reglas e integración ya tienen evidencia parcial, que se revisará en los dos bloques finales.
 
-### Siguientes bloques: integración y revisión, minutos 135-165
+### Commit 10: calidad y documentación, minutos 135-150
 
-Completar documentación de código y errores, revisar convenciones, verificar fronteras y casos inválidos, y preparar la entrega sin archivos locales ni secretos.
+**Contextos revisados: shared y las interfaces de missions y monitoring.** Mensaje: `docs: complete JavaDoc and API contracts for final review`.
+
+1. Revisar todos los JavaDoc: descripción en inglés, tags @param y @return en métodos relevantes, @author en los tipos principales. Separar los tags en líneas propias para que javadoc los interprete correctamente. Usar inheritDoc en implementaciones de contratos ya documentados.
+2. Documentar los componentes de los records de entrada, salida y eventos: así cada campo tiene una finalidad consultable. Generar la documentación con `mvnw.cmd javadoc:javadoc` para detectar tags inválidos.
+3. Sustituir importaciones con asterisco y expandir constructores para mejorar la lectura. Mantener contratos en dominio, implementación en application y persistencia en infrastructure.
+4. Documentar los esquemas reales de ErrorResource en las respuestas OpenAPI 400, 409 y 500; no describir una misión como cuerpo de error. Añadir ejemplos de UUID, clase orbital, estado, duración y fecha al recurso de entrada.
+5. Diferenciar errores del framework: ruta inexistente 404, método no permitido 405 y tipo de contenido incorrecto 415. Evitar que el manejador genérico los convierta en un 500.
+6. Activar fail-on-unknown-properties para rechazar datos de entrada que el contrato no admite, como ID o auditoría enviados por el cliente. Configurar server.address=127.0.0.1 para la práctica local solicitada.
+7. Consolidar las instrucciones de la conexión local de fechas y actualizar los enlaces de SatelliteCode después de moverlo a shared. Revisar que ninguna contraseña figure en archivos preparados para Git.
+8. Compilar de nuevo, ejecutar, generar JavaDoc y revisar OpenAPI antes de comenzar la matriz final de casos. El siguiente bloque registra la verificación HTTP y SQL, no introduce nuevas funcionalidades.
+
+Por indicación del estudiante, se omiten los nombres y apellidos y se conserva el código u20221e121 como identificador de autor. No queda pendiente otra solicitud de datos personales.
+
+### Verificación y entrega: minutos 150-170
+
+Se comprobarán todas las reglas, fronteras y concurrencia en el bloque 11; se registrarán resultados y se empaquetarán únicamente archivos versionados con el nombre exigido.

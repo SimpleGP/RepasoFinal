@@ -15,16 +15,30 @@ import static io.github.encryptorcode.pluralize.Pluralize.pluralize;
  */
 public class SnakeCaseWithPluralizedTablePhysicalNamingStrategy implements PhysicalNamingStrategy {
 
+    /** Creates the SnakeCaseWithPluralizedTablePhysicalNamingStrategy base component. */
+    public SnakeCaseWithPluralizedTablePhysicalNamingStrategy() {
+    }
+
+
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public Identifier toPhysicalCatalogName(Identifier name, JdbcEnvironment environment) {
         return toSnakeCase(name);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public Identifier toPhysicalSchemaName(Identifier name, JdbcEnvironment environment) {
         return toSnakeCase(name);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public Identifier toPhysicalTableName(Identifier name, JdbcEnvironment environment) {
         if (name == null) {
@@ -34,11 +48,17 @@ public class SnakeCaseWithPluralizedTablePhysicalNamingStrategy implements Physi
         return Identifier.toIdentifier(pluralize(snakeCase.getText()), name.isQuoted());
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public Identifier toPhysicalSequenceName(Identifier name, JdbcEnvironment environment) {
         return toSnakeCase(name);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public Identifier toPhysicalColumnName(Identifier name, JdbcEnvironment environment) {
         return toSnakeCase(name);

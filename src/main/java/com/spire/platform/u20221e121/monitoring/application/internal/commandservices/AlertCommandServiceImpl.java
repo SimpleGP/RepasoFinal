@@ -7,12 +7,24 @@ import com.spire.platform.u20221e121.monitoring.infrastructure.persistence.jpa.r
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Registers alerts within the caller's transaction when one already exists. @author u20221e121 */
+/**
+ * Registers alerts within the caller's transaction when one already exists.
+ * @author u20221e121
+ */
 @Service
 public class AlertCommandServiceImpl implements AlertCommandService {
     private final AlertRepository repository;
-    public AlertCommandServiceImpl(AlertRepository repository) { this.repository = repository; }
+    /**
+     * Creates AlertCommandServiceImpl with its required dependencies.
+     * @param repository alert persistence repository
+     */
+    public AlertCommandServiceImpl(AlertRepository repository) {
+        this.repository = repository;
+    }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     @Transactional
     public Alert handle(CreateAlertCommand command) {

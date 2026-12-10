@@ -9,19 +9,29 @@ import com.spire.platform.u20221e121.missions.infrastructure.persistence.jpa.rep
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Coordinates local rules, external thresholds, and persistence in one transaction. @author u20221e121 */
+/**
+ * Coordinates local rules, external thresholds, and persistence in one transaction.
+ * @author u20221e121
+ */
 @Service
 public class MissionAssignmentCommandServiceImpl implements MissionAssignmentCommandService {
     private final MissionAssignmentRepository repository;
     private final ExternalOrbitThresholdService thresholdService;
 
-    /** @param repository mission persistence @param thresholdService regulations ACL adapter */
+    /**
+     * Creates MissionAssignmentCommandServiceImpl with its required dependencies.
+     * @param repository mission persistence
+     * @param thresholdService regulations ACL adapter
+     */
     public MissionAssignmentCommandServiceImpl(MissionAssignmentRepository repository,
                                                ExternalOrbitThresholdService thresholdService) {
         this.repository = repository;
         this.thresholdService = thresholdService;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     @Transactional
     public MissionAssignment handle(CreateMissionAssignmentCommand command) {

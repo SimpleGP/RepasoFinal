@@ -6,6 +6,8 @@ package com.spire.platform.u20221e121.missions.domain.model.valueobjects;
  * @author u20221e121
  */
 public enum MissionAssignmentStatus {
+    /** Mission is scheduled. */
     SCHEDULED,
+    /** Mission is rejected. */
     REJECTED
 }

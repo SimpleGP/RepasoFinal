@@ -8,12 +8,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
-/** Reads alerts without modifying their timestamps. @author u20221e121 */
+/**
+ * Reads alerts without modifying their timestamps.
+ * @author u20221e121
+ */
 @Service
 public class AlertQueryServiceImpl implements AlertQueryService {
     private final AlertRepository repository;
-    public AlertQueryServiceImpl(AlertRepository repository) { this.repository = repository; }
+    /**
+     * Creates AlertQueryServiceImpl with its required dependencies.
+     * @param repository alert retrieval repository
+     */
+    public AlertQueryServiceImpl(AlertRepository repository) {
+        this.repository = repository;
+    }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     @Transactional(readOnly = true)
     public List<Alert> handle(GetAllAlertsQuery query) {

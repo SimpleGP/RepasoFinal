@@ -6,16 +6,25 @@ import com.spire.platform.u20221e121.regulations.interfaces.acl.RegulationsConte
 import org.springframework.stereotype.Service;
 import java.util.Optional;
 
-/** Exposes threshold values without leaking persistence entities. @author u20221e121 */
+/**
+ * Exposes threshold values without leaking persistence entities.
+ * @author u20221e121
+ */
 @Service
 public class RegulationsContextFacadeImpl implements RegulationsContextFacade {
     private final OrbitThresholdQueryService queryService;
 
-    /** @param queryService threshold read service */
+    /**
+     * Creates RegulationsContextFacadeImpl with its required dependencies.
+     * @param queryService threshold read service
+     */
     public RegulationsContextFacadeImpl(OrbitThresholdQueryService queryService) {
         this.queryService = queryService;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public Optional<Integer> fetchMaxSafeDurationByOrbitClass(String orbitClass) {
         return queryService.handle(new GetOrbitThresholdByOrbitClassQuery(orbitClass))

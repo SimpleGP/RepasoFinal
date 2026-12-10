@@ -23,6 +23,11 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public abstract class AuditableModel {
 
+    /** Creates the AuditableModel base component. */
+    protected AuditableModel() {
+    }
+
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

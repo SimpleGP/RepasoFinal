@@ -6,11 +6,11 @@
 - NRC: **7747**. Código: **u20221e121**.
 - Proyecto y ZIP: `eb7747u20221e121` y `eb7747u20221e121.zip`.
 - Paquete: `com.spire.platform.u20221e121`.
-- Nombre completo para JavaDoc pendiente; se usa el código provisionalmente.
+- Autoría identificada con u20221e121; se omiten nombres y apellidos por indicación del estudiante.
 
 El ejercicio se reinició a pedido del estudiante. Este historial comienza con un nuevo primer commit. El anterior se conservó en un bundle externo y una rama local de archivo que no forman parte del historial publicado.
 
-El [README](../README.md#registro-paso-a-paso-de-cada-commit) contiene el registro detallado de cada commit: contexto que se avanzó, qué se hizo, cómo se hizo y cómo comprobarlo. Esta guía conserva el mapa general y el cronograma. Están implementados los bloques 01 (base), 02 (shared) y 03 (regulations: límites y carga inicial). Sigue missions, minutos 45-60. Los endpoints y la integración mediante ACL siguen pendientes.
+El [README](../README.md#registro-paso-a-paso-de-cada-commit) contiene el registro detallado de cada commit: contexto, archivos, explicación, comprobaciones y avance estimado. Las funcionalidades están implementadas en los bloques 01-10: base, shared, regulations, missions, monitoring, endpoints, ACL y eventos. El bloque 11 recoge la verificación final y la entrega. Las notas parciales de las secciones históricas representan cada momento, no la cobertura final.
 
 ## Paso 1: identificar los bounded contexts
 

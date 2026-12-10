@@ -6,9 +6,17 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** Persists missions and checks satellite/day duplicates. @author u20221e121 */
+/**
+ * Persists missions and checks satellite/day duplicates.
+ * @author u20221e121
+ */
 @Repository
 public interface MissionAssignmentRepository extends JpaRepository<MissionAssignment, Long> {
-    /** @param value satellite UUID @param requestedDay calendar day of requestedAt @return whether a mission exists */
+    /**
+     * Checks whether the satellite already has a mission on the requested calendar day.
+     * @param value satellite UUID
+     * @param requestedDay calendar day of requestedAt
+     * @return whether a mission exists
+     */
     boolean existsBySatelliteCode_ValueAndRequestedDay(UUID value, LocalDate requestedDay);
 }

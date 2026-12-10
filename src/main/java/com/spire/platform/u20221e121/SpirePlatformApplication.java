@@ -13,6 +13,11 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 @EnableJpaAuditing
 public class SpirePlatformApplication {
 
+    /** Creates the SpirePlatformApplication base component. */
+    public SpirePlatformApplication() {
+    }
+
+
     /**
      * Starts the Spring application context and embedded web server.
      *
