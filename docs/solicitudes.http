@@ -1,0 +1,68 @@
+# Open this file with IntelliJ IDEA's HTTP Client, or copy the requests to Postman.
+# Start the application first. Change satelliteCode for a fresh exercise.
+@baseUrl = http://localhost:8080
+@satelliteCode = 02c0ff08-e261-4e12-a602-5ad0eac4d801
+
+### 1. Register an underutilized LEO mission: 201 and one SYSTEM_ERROR alert
+POST {{baseUrl}}/api/v1/mission-assignments
+Content-Type: application/json
+
+{
+  "satelliteCode": "{{satelliteCode}}",
+  "orbitClass": "LEO",
+  "estimatedDuration": 59,
+  "status": "SCHEDULED",
+  "requestedAt": "2025-12-01T10:00:00"
+}
+
+### 2. Read every alert: 200, including registeredAt, createdAt and updatedAt
+GET {{baseUrl}}/api/v1/alerts
+Accept: application/json
+
+### 3. Repeat the same satellite and calendar day: 409, no extra alert
+POST {{baseUrl}}/api/v1/mission-assignments
+Content-Type: application/json
+
+{
+  "satelliteCode": "{{satelliteCode}}",
+  "orbitClass": "LEO",
+  "estimatedDuration": 59,
+  "status": "SCHEDULED",
+  "requestedAt": "2025-12-01T18:00:00"
+}
+
+### 4. Exact twenty-percent boundary, a different satellite: 201, no alert for it
+POST {{baseUrl}}/api/v1/mission-assignments
+Content-Type: application/json
+
+{
+  "satelliteCode": "02c0ff08-e261-4e12-a602-5ad0eac4d802",
+  "orbitClass": "LEO",
+  "estimatedDuration": 60,
+  "status": "SCHEDULED",
+  "requestedAt": "2025-12-01T10:00:00"
+}
+
+### 5. Invalid UUID version: 400
+POST {{baseUrl}}/api/v1/mission-assignments
+Content-Type: application/json
+
+{
+  "satelliteCode": "f47ac10b-58cc-11cf-a447-001122334455",
+  "orbitClass": "LEO",
+  "estimatedDuration": 100,
+  "status": "SCHEDULED",
+  "requestedAt": "2025-12-01T10:00:00"
+}
+
+### 6. Same first satellite on another day: 201
+POST {{baseUrl}}/api/v1/mission-assignments
+Content-Type: application/json
+
+{
+  "satelliteCode": "{{satelliteCode}}",
+  "orbitClass": "LEO",
+  "estimatedDuration": 100,
+  "status": "SCHEDULED",
+  "requestedAt": "2025-12-02T10:00:00"
+}

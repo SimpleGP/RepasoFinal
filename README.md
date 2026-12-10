@@ -10,7 +10,7 @@ Final exam practice for Open Source Applications Development.
 
 ## Current milestone
 
-Implementation through block 10 is complete. Regulations, missions, monitoring, shared components, the two requested endpoints, and the event/ACL integration are implemented. Final verification and delivery are recorded in block 11 below. Commit timestamps are real; the 15-minute intervals describe simulated exam milestones.
+All 11 implementation and verification blocks are complete. Regulations, missions, monitoring, shared components, both requested endpoints, and event/ACL integration are implemented and verified. The final report records 47 successful checks. Commit timestamps are real; the 15-minute intervals describe simulated exam milestones.
 
 ## Bounded contexts
 
@@ -78,11 +78,39 @@ Both requested operations and their supporting rules are implemented. The final 
 
 See [the Spanish step-by-step guide](docs/paso-a-paso.md).
 
+For manual practice, use [the HTTP request examples](docs/solicitudes.http). The [final verification report](docs/verificacion.md) records observed results. The delivered ZIP is named `eb7747u20221e121.zip`, with the same-named project folder inside. It excludes Git history, compiled output, IDE settings, local credentials, tools, and database files.
+
 ## Registro paso a paso de cada commit
 
 Al iniciar cada bloque indicaremos el contexto que se avanzará, su objetivo y sus dependencias. Este registro se actualizará con qué se hizo, cómo se hizo y cómo comprobarlo. El orden de trabajo es **shared → regulations → missions → monitoring**, seguido de la integración. Son **tres contextos de negocio**, más shared como contexto común.
 
 Los bloques representan intervalos simulados de 15 minutos dentro de un examen de 170 minutos. Las fechas de Git son reales. La preparación previa de herramientas se distingue del tiempo de programación.
+
+| Commit | Minutos | Contexto o responsabilidad |
+| --- | --- | --- |
+| 01 | 0-15 | Base del proyecto y mapa de contextos |
+| 02 | 15-30 | Shared: auditoría, nombres y OpenAPI |
+| 03 | 30-45 | Regulations: límites y carga inicial |
+| 04 | 45-60 | Missions: agregado, UUID, estado y comando |
+| 05 | 60-75 | Missions: persistencia, duplicidad y ACL de regulations |
+| 06 | 75-90 | Missions: POST, recursos, assemblers y errores |
+| 07 | 90-105 | Monitoring: agregado, servicios y facade |
+| 08 | 105-120 | Integración del evento y ACL de monitoring |
+| 09 | 120-135 | Monitoring: GET de alertas |
+| 10 | 135-150 | Calidad, JavaDoc y contrato OpenAPI |
+| 11 | 150-165 | Verificación integrada y correcciones |
+| Entrega | 165-170 | Inspección y ZIP |
+
+Conceptos para repasar antes de escribir clases:
+
+- **Aggregate root:** unidad de negocio que protege sus invariantes y registra eventos; aquí MissionAssignment y Alert.
+- **Value object:** valor inmutable con sus propias reglas; aquí SatelliteCode valida el UUID.
+- **Command y query:** representan intenciones de escritura y lectura; CQRS las separa.
+- **Resource:** contrato de datos de entrada o salida de la API.
+- **Assembler:** transforma entre recursos, comandos y entidades sin ejecutar el caso de uso.
+- **Repository:** acceso a persistencia dentro del contexto que posee los datos.
+- **Application service:** coordina reglas que necesitan repositorios o capacidades externas.
+- **Facade y ACL (Anti-Corruption Layer):** la facade expone capacidades públicas de un contexto y el adaptador ACL las traduce para el contexto consumidor.
 
 ### Commit 01: base ejecutable, minutos 0-15
 
@@ -492,6 +520,65 @@ POST → servicio de missions → límite por ACL de regulations
 
 Por indicación del estudiante, se omiten los nombres y apellidos y se conserva el código u20221e121 como identificador de autor. No queda pendiente otra solicitud de datos personales.
 
-### Verificación y entrega: minutos 150-170
+### Commit 11: verificación y entrega, minutos 150-170
 
-Se comprobarán todas las reglas, fronteras y concurrencia en el bloque 11; se registrarán resultados y se empaquetarán únicamente archivos versionados con el nombre exigido.
+**Contextos revisados: regulations, missions, monitoring y shared como sistema integrado.** Mensaje: `chore: finalize verified exam delivery and study guide`. Minutos 150-165: comprobación y revisión; 165-170: preparar el ZIP y confirmar los nombres.
+
+#### Paso 11.1: preparar la comprobación sin modificar datos ajenos
+
+1. Iniciar MySQL y la aplicación con la configuración documentada.
+2. Utilizar UUID nuevos para cada escenario independiente. Conservar el mismo UUID solo cuando se quiera comprobar duplicidad o días distintos.
+3. Registrar cuáles son los UUID usados en la comprobación, para poder retirar solamente esas filas después. No vaciar las tablas ni borrar los límites orbitales.
+4. Consultar primero GET alerts y confirmar que una lista vacía produce 200 con `[]`.
+
+#### Paso 11.2: verificar reglas y respuestas
+
+1. Enviar una misión válida y revisar 201, ID generado, UUID String, datos enviados y fechas automáticas. No deben aparecer campos técnicos como requestedDay.
+2. Verificar fronteras: LEO 59/60, MEO 89/90 y GEO 119/120. Los dos registros de cada pareja devuelven 201, pero solo el inferior genera una alerta SYSTEM_ERROR.
+3. Enviar el mismo satélite con horas distintas del mismo día y comprobar 409. Cambiar el día y comprobar 201. Repetir cerca de medianoche para detectar conversiones horarias incorrectas.
+4. Probar UUID malformado, v1, nulo, vacío, variante incorrecta y formato abreviado: todos 400. Un UUID sintácticamente parseable no es suficiente si no es versión 4 y canónico.
+5. Probar duración nula, cero, negativa, fraccionaria o fuera de rango Integer; requestedAt nulo, futuro o malformado; estado nulo o desconocido; clase orbital vacía, nula o no registrada: todos 400. Se desactivó ACCEPT_FLOAT_AS_INT para impedir que Jackson convierta 59.5 silenciosamente a 59.
+6. Enviar un ID en el request y comprobar 400. Probar JSON malformado y objeto vacío. Los atributos generados pertenecen al servidor.
+7. Comprobar 415 para content type incorrecto, 405 para GET de misiones o POST de alertas y 404 para una ruta desconocida. No tratar esos errores como fallos internos 500.
+8. Lanzar dos solicitudes simultáneas del mismo satélite/día con duración subutilizada. Verificar 201 y 409, y contar en SQL exactamente una misión y una alerta. Esto comprueba la protección de base de datos además de la comprobación previa del servicio.
+9. Consultar las alertas dos veces: deben incluir registeredAt y auditoría, y la lectura no debe alterar timestamps ni orden.
+10. Revisar OpenAPI: exactamente dos rutas de negocio, esquemas de entrada y salida, enum de estados y errores correctamente documentados.
+
+**Resultado real:** las 47 comprobaciones pasaron. El [informe](docs/verificacion.md) contiene la matriz completa y los resultados observados. Se eliminaron únicamente las filas de los satélites creados para estas comprobaciones; la aplicación queda disponible para que practiques desde Swagger o [solicitudes.http](docs/solicitudes.http).
+
+#### Paso 11.3: preparar el archivo de entrega
+
+1. Revisar `git status` y `git diff --check`.
+2. Confirmar que los archivos de .local, target, .idea y .run no estén versionados. Las contraseñas deben permanecer fuera del repositorio y del ZIP.
+3. Registrar el último commit y subirlo a GitHub.
+4. Desde la raíz, exportar solo los archivos versionados con el comando siguiente, eligiendo una ruta de salida fuera del proyecto:
+
+```powershell
+git archive --format=zip --prefix=eb7747u20221e121/ -o ../entrega/eb7747u20221e121.zip HEAD
+```
+
+5. Inspeccionar el ZIP: debe contener pom.xml, Maven Wrapper, src, README, scripts y docs dentro de eb7747u20221e121. No incluir target, archivos del IDE, Git ni datos locales.
+6. En otra computadora, seleccionar JDK 24, preparar MySQL spire y variables de entorno, compilar y ejecutar según la sección inicial. El ZIP no transporta la configuración privada de esta computadora.
+
+#### Evaluación orientativa final
+
+| Criterio | Máximo | Cobertura estimada y evidencia |
+| --- | ---: | --- |
+| C01. Building y ejecución | 2 | 2: build, arranque y conexión real con MySQL |
+| C02. Primer endpoint | 4 | 4: POST 201, datos y auditoría, validaciones y errores |
+| C03. Segundo endpoint | 4 | 4: GET 200 con todas las alertas y auditoría, incluyendo lista vacía |
+| C04. Reglas de negocio | 4 | 4: UUID v4, fechas, duración, duplicidad, seed, evento y ACL verificados |
+| C05. Organización | 3 | 3: contextos, capas, CQRS, resources, assemblers y contratos públicos |
+| C06. Calidad | 3 | 2-3: JavaDoc, records, Lombok, convenciones y documentación; valoración docente |
+| **Total orientativo** | **20** | **19-20/20 estimados; no es una nota garantizada** |
+
+Se identificó la autoría solo con el código del estudiante y se omitieron nombres por su instrucción. La rúbrica y las restricciones siguen siendo evaluadas por el docente; el cuadro expresa cobertura comprobada y una estimación, no una calificación oficial.
+
+#### Cómo repasar para hacerlo solo
+
+1. Crea otro proyecto vacío y mantén este como referencia de lectura.
+2. Reproduce un bloque a la vez siguiendo este README, en el orden indicado.
+3. Antes de consultar una clase, explica qué recibe, qué devuelve y a qué capa pertenece.
+4. Compila tras cada bloque. A partir del POST, comprueba un caso válido y uno inválido antes del commit.
+5. Para ver un avance aislado sin cambiar tus archivos usa `git log --oneline --reverse`, `git show <commit> --stat` y `git diff <anterior> <siguiente>`.
+6. Realiza después un simulacro de 170 minutos, con once bloques de 15 y cinco minutos finales para empaquetar. Haz commits con avances reales; no alteres sus fechas.

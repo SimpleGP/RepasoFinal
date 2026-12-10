@@ -10,7 +10,7 @@
 
 El ejercicio se reinició a pedido del estudiante. Este historial comienza con un nuevo primer commit. El anterior se conservó en un bundle externo y una rama local de archivo que no forman parte del historial publicado.
 
-El [README](../README.md#registro-paso-a-paso-de-cada-commit) contiene el registro detallado de cada commit: contexto, archivos, explicación, comprobaciones y avance estimado. Las funcionalidades están implementadas en los bloques 01-10: base, shared, regulations, missions, monitoring, endpoints, ACL y eventos. El bloque 11 recoge la verificación final y la entrega. Las notas parciales de las secciones históricas representan cada momento, no la cobertura final.
+El [README](../README.md#registro-paso-a-paso-de-cada-commit) contiene el registro detallado de los once commits: contexto, archivos, explicación, comprobaciones y avance estimado. El proyecto completo incluye regulations, missions, monitoring, shared, endpoints, ACL y eventos. El [informe final](verificacion.md) registra 47 comprobaciones correctas. Las notas parciales históricas representan cada momento; la estimación final es 19-20/20, sujeta a evaluación docente. Los [ejemplos HTTP](solicitudes.http) permiten practicar a mano.
 
 ## Paso 1: identificar los bounded contexts
 
