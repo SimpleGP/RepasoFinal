@@ -1,4 +1,4 @@
-package com.spire.platform.u20221e121.missions.domain.model.valueobjects;
+package com.spire.platform.u20221e121.shared.domain.model.valueobjects;
 
 import jakarta.persistence.Embeddable;
 import jakarta.validation.constraints.NotNull;

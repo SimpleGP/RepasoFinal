@@ -425,6 +425,21 @@ Este bloque aún no expone endpoints. La integración completa del caso de uso s
 
 **Estimación provisional: 6/20** (C01 2 + C02 4), sujeta a verificación final e integración de las reglas y a evaluación del docente. Las alertas y el evento del 20 % siguen pendientes.
 
-### Siguiente contexto: monitoring, minutos 90-105
+### Commit 07: dominio y servicios de monitoring, minutos 90-105
 
-Preparar el agregado Alert y su servicio de registro. Después conectar el evento de missions y añadir el GET solicitado.
+**Contexto trabajado: monitoring; shared para reutilizar SatelliteCode.** Mensaje: `feat(monitoring): model auditable alerts and context facade`.
+
+1. Crear `monitoring.domain.model.valueobjects.AlertType`, enum con UNSAFE_ORBIT_TASK, NODE_COMMUNICATION_LOST, SYSTEM_ERROR y OTHER, en el orden indicado. Persistir nombres de enum, no ordinales.
+2. SatelliteCode ahora lo necesitan missions y monitoring. Mover el archivo a `shared.domain.model.valueobjects` y actualizar su package e importaciones. El [archivo actual](src/main/java/com/spire/platform/u20221e121/shared/domain/model/valueobjects/SatelliteCode.java) conserva la validación UUID v4. El bloque 04 describe su creación original; este paso es el refactor posterior para evitar duplicarla.
+3. Crear CreateAlertCommand como record con satelliteCode y AlertType, y GetAllAlertsQuery como record vacío. El comando no acepta registeredAt ni fechas de auditoría: son del sistema.
+4. Crear `monitoring.domain.model.aggregates.Alert`, extendiendo AuditableAbstractAggregateRoot. Añadir SatelliteCode embebido, AlertType obligatorio y registeredAt obligatorio/no actualizable. En el constructor, validar el comando y establecer registeredAt con LocalDateTime.now(). Las otras dos fechas las completa JPA.
+5. Crear AlertRepository en infrastructure, extendiendo JpaRepository y declarando findAllByOrderByIdAsc para devolver todas las alertas en orden estable.
+6. Crear los contratos AlertCommandService y AlertQueryService en dominio. Implementarlos en application: registro transaccional con saveAndFlush y consulta readOnly. La creación se unirá a la transacción de la misión cuando se llame desde el evento.
+7. Crear `monitoring.interfaces.acl.MonitoringContextFacade` e implementarla en application.acl. Acepta UUID String y nombre del tipo, los traduce a CreateAlertCommand y devuelve solo el ID, sin exponer la entidad ni el repositorio.
+8. Compilar y arrancar; revisar SHOW CREATE TABLE alerts. Se verificaron ID autogenerado, satellite_code VARCHAR(36), alert_type, registered_at y las dos fechas de auditoría, todos obligatorios.
+
+Este bloque todavía no tiene GET ni genera alertas desde las misiones. La escritura real de alertas se verificará con el evento. Estimación conservadora en este punto: **6/20**, más avances parciales de C04-C06.
+
+### Siguiente paso: integración missions → monitoring, minutos 105-120
+
+Emitir el evento de subutilización y registrarlo mediante el manejador y la ACL de monitoring, sin acoplar repositorios de distintos contextos.

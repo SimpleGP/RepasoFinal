@@ -2,7 +2,7 @@ package com.spire.platform.u20221e121.missions.domain.model.aggregates;
 
 import com.spire.platform.u20221e121.missions.domain.model.commands.CreateMissionAssignmentCommand;
 import com.spire.platform.u20221e121.missions.domain.model.valueobjects.MissionAssignmentStatus;
-import com.spire.platform.u20221e121.missions.domain.model.valueobjects.SatelliteCode;
+import com.spire.platform.u20221e121.shared.domain.model.valueobjects.SatelliteCode;
 import com.spire.platform.u20221e121.shared.domain.model.aggregates.AuditableAbstractAggregateRoot;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
