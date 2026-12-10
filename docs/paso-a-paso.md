@@ -10,6 +10,8 @@
 
 El ejercicio se reinició a pedido del estudiante. Este historial comienza con un nuevo primer commit. El anterior se conservó en un bundle externo y una rama local de archivo que no forman parte del historial publicado.
 
+El [README](../README.md#registro-paso-a-paso-de-cada-commit) contiene el registro detallado de cada commit: contexto que se avanzó, qué se hizo, cómo se hizo y cómo comprobarlo. Esta guía conserva el mapa general y el cronograma. Están implementados los bloques 01 y 02 (shared); sigue regulations, minutos 30-45.
+
 ## Paso 1: identificar los bounded contexts
 
 Hay **3 contextos de negocio**, contando shared por separado:
