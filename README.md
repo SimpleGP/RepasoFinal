@@ -353,6 +353,34 @@ La carga inicial de OrbitThreshold ya aporta una regla del enunciado y evidencia
 
 **Acumulado conservador estimado: 2/20**, correspondientes a C01; se registra el avance parcial de C04, C05 y C06 sin asignar una nota cerrada a esos criterios. La nota real la asigna el docente.
 
-### Siguiente contexto: missions, minutos 45-60
+### Commit 04: dominio de missions, minutos 45-60
 
-El siguiente bloque modelará MissionAssignment, SatelliteCode como UUID versión 4 embebido, el estado y el comando de creación. Después se integrará la consulta del límite mediante ACL. Monitoring vendrá tras el registro de misiones, para completar las alertas y su consulta.
+**Contexto trabajado: missions.** Se modela una misión válida antes de escribir repositorios o controllers. No hay endpoint de registro todavía.
+
+1. En IntelliJ, crear `missions.domain.model.valueobjects` debajo del paquete raíz. Crear [SatelliteCode.java](src/main/java/com/spire/platform/u20221e121/missions/domain/model/valueobjects/SatelliteCode.java) como record `@Embeddable` que contiene un `UUID`. El constructor con String utiliza `UUID.fromString`, exige formato canónico 8-4-4-4-12 y verifica versión 4 y variante RFC 4122. No usar `UUID.randomUUID()`: el código del satélite lo proporciona el cliente.
+2. En el mismo paquete crear [MissionAssignmentStatus.java](src/main/java/com/spire/platform/u20221e121/missions/domain/model/valueobjects/MissionAssignmentStatus.java), enum con SCHEDULED y REJECTED en el orden del enunciado. Se persiste como String para que la base sea legible y no dependa del ordinal. El enunciado no indica una condición de rechazo automático.
+3. Crear `missions.domain.model.commands` y [CreateMissionAssignmentCommand.java](src/main/java/com/spire/platform/u20221e121/missions/domain/model/commands/CreateMissionAssignmentCommand.java). El record transporta satelliteCode como String, orbitClass, estimatedDuration, status y requestedAt. No incluye ID, createdAt ni updatedAt: esos valores los genera el sistema. El comando es un portador inmutable y el agregado verifica sus reglas locales.
+4. Crear `missions.domain.model.aggregates` y [MissionAssignment.java](src/main/java/com/spire/platform/u20221e121/missions/domain/model/aggregates/MissionAssignment.java). Extender `AuditableAbstractAggregateRoot<MissionAssignment>` para heredar identidad, fechas y soporte de eventos.
+5. Marcar el agregado con `@Entity` y `@Getter`, y generar un constructor JPA vacío protegido. Añadir SatelliteCode con `@Embedded`, `@Valid` y `@NotNull`. Usar `@AttributeOverride(name="value", ...)` para que el campo interno se guarde como `satellite_code`; su representación SQL será VARCHAR(36), mientras Java utiliza UUID.
+6. Añadir orbitClass obligatorio y no vacío, duración obligatoria y positiva, status enum obligatorio con `@Enumerated(EnumType.STRING)` y requestedAt obligatorio con `@PastOrPresent`. Añadir también comprobaciones en el constructor para proteger la creación en memoria, antes de la persistencia.
+7. El constructor recibe el comando, valida sus datos, construye el SatelliteCode y asigna los campos. No escribe ID ni auditoría, no consulta repositorios y no accede a regulations. La duplicidad diaria y la consulta de límites requieren otros registros/contextos y se resolverán en application en el siguiente bloque.
+8. Detener la aplicación anterior, ejecutar `mvnw.cmd -B clean package` y volver a iniciar `scripts/run-local.ps1`. Revisar la tabla creada por Hibernate con `SHOW CREATE TABLE mission_assignments;`.
+
+Orden para repetirlo solo: **value object → enum → command → aggregate → compilación → arranque → revisión de tabla**. No crees primero el controller: necesita un modelo y un caso de uso sobre los cuales trabajar.
+
+| Decisión | Motivo |
+| --- | --- |
+| UUID embebido | Tipo del dominio validado dentro de la fila de la misión; no es otra tabla |
+| Record para el comando | Intención de creación con datos inmutables |
+| Herencia de la base auditable | Evitar repetir ID, fechas y eventos |
+| Constructor JPA protegido | Permitir hidratación sin exponer una creación vacía al consumidor |
+| Validaciones en constructor y anotaciones | Proteger creación en memoria y persistencia |
+| Estado obligatorio en el comando | Conservar el atributo requerido; no inventar una regla automática de REJECTED |
+
+**Resultado verificado:** BUILD SUCCESS, arranque con MySQL, tabla mission_assignments con ID BIGINT autogenerado, fechas de auditoría, UUID VARCHAR(36), duración, clase orbital, fecha solicitada y estado enum; campos obligatorios NOT NULL. La carga inicial conserva sus tres límites. La escritura y lectura del agregado y sus validaciones se comprobarán al integrar el registro en los siguientes bloques.
+
+**Estimación conservadora en este punto: 2/20**, más avance parcial de C04-C06. No se acredita el POST antes de implementarlo y comprobarlo.
+
+### Siguiente paso de missions: minutos 60-75
+
+Repositorio, duplicidad diaria, servicio de registro y consulta del límite de regulations mediante ACL. Después se añadirá el POST y se integrará monitoring.
