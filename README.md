@@ -10,7 +10,7 @@ Final exam practice for Open Source Applications Development.
 
 ## Current milestone
 
-This restarted history contains blocks 01 and 02: simulated minutes 0-30 of a 170-minute exam. Bootstrap, MySQL connectivity, and the shared audit, naming, and OpenAPI components are ready. Business endpoints remain pending. Commit timestamps are real.
+This restarted history contains blocks 01-03: simulated minutes 0-45 of a 170-minute exam. Bootstrap, shared components, and the regulations model, services, and startup seeding are implemented. The mission and alert endpoints remain pending. Commit timestamps are real.
 
 ## Bounded contexts
 
@@ -23,7 +23,7 @@ There are three business bounded contexts, plus reusable shared components:
 | `monitoring` | Alert registration and retrieval | `Alert` |
 | `shared` | Auditing, naming strategy, API configuration | Common building blocks |
 
-Each context will use domain, application, infrastructure, and interfaces as needed, following Learning Center Platform. The shared components are implemented; the three business contexts are still planned.
+Each context uses domain, application, infrastructure, and interfaces as needed, following Learning Center Platform. Shared and the regulations model, persistence, and startup services are implemented. Missions and monitoring remain pending; the regulations ACL will be added when integrating missions. No regulations REST endpoint is required by the exam.
 
 ## Requirements
 
@@ -213,6 +213,146 @@ La escritura automática de fechas y la entrega de eventos se verificarán cuand
 
 La estructura y los componentes avanzan, pero no se acreditan criterios completos por clases aisladas. La nota real la asigna el docente.
 
-### Siguiente contexto: regulations, minutos 30-45
+### Commit 03: regulations, minutos 30-45
 
-Prepararemos OrbitThreshold, su repositorio y servicios, y la carga inicial mediante ApplicationReadyEvent. Debe guardar LEO, MEO y GEO sin duplicarlos al reiniciar. Missions necesitará consultar estos límites; por eso regulations será el primer contexto de negocio implementado.
+**Contexto trabajado: `regulations`, el primer contexto de negocio.** Los commits anteriores prepararon la aplicación y shared; no habían implementado regulations. Aquí se modelan los límites orbitales y se registran automáticamente al iniciar. No se añade un endpoint REST para límites porque el examen solo solicita POST de misiones y GET de alertas.
+
+Mensaje: `feat(regulations): seed and query orbit thresholds`.
+
+| Minutos | Actividad |
+| --- | --- |
+| 30-34 | Entidad OrbitThreshold, comando y consulta |
+| 34-37 | Repositorio JPA y contratos de servicios |
+| 37-41 | Implementaciones y manejador de ApplicationReadyEvent |
+| 41-45 | Compilar, consultar MySQL, reiniciar y documentar |
+
+#### Paso 03.1: crear la entidad OrbitThreshold
+
+En IntelliJ, sobre `src/main/java`, usar New → Package y crear `com.spire.platform.u20221e121.regulations.domain.model.entities`. Allí crear [OrbitThreshold.java](src/main/java/com/spire/platform/u20221e121/regulations/domain/model/entities/OrbitThreshold.java).
+
+1. Marcar la clase con `@Entity` para mapearla a MySQL.
+2. Añadir `@Getter` y `@NoArgsConstructor(access = AccessLevel.PROTECTED)` de Lombok: se generan los getters y el constructor vacío que JPA necesita, manteniendo un constructor público validado para crear datos nuevos.
+3. Añadir `Long id` con `@Id` y `@GeneratedValue(strategy = GenerationType.IDENTITY)`.
+4. Añadir `String orbitClass` con `@NotBlank` y `@Column(nullable = false, unique = true)`.
+5. Añadir `Integer maxSafeDuration` con `@NotNull`, `@Positive` y `@Column(nullable = false)`.
+6. En el constructor público, rechazar orbitClass nulo o en blanco y duración nula, cero o negativa mediante IllegalArgumentException con mensajes en inglés.
+
+Las validaciones del constructor protegen la creación del objeto y las anotaciones permiten validar antes de persistir. La restricción única de la clase orbital protege la configuración frente a duplicados en la base de datos.
+
+La estrategia de shared convierte el nombre automáticamente: `OrbitThreshold` → `orbit_thresholds`, `orbitClass` → `orbit_class` y `maxSafeDuration` → `max_safe_duration`. No se especifica manualmente una tabla para evitar depender de nombres escritos a mano.
+
+OrbitThreshold conserva los tres atributos pedidos. No hereda la base auditable: en las imágenes se exige esa auditoría para MissionAssignment y Alert, y aquí se trata de una entidad de configuración.
+
+#### Paso 03.2: separar escritura y lectura con records
+
+Crear los paquetes `regulations.domain.model.commands` y `regulations.domain.model.queries`:
+
+- [SeedOrbitThresholdsCommand.java](src/main/java/com/spire/platform/u20221e121/regulations/domain/model/commands/SeedOrbitThresholdsCommand.java): record sin campos que solicita cargar los valores iniciales. No recibe datos del usuario.
+- [GetOrbitThresholdByOrbitClassQuery.java](src/main/java/com/spire/platform/u20221e121/regulations/domain/model/queries/GetOrbitThresholdByOrbitClassQuery.java): record con `String orbitClass`, que rechaza valores nulos o en blanco y representa una consulta por clase orbital.
+
+CQRS se aplica separando el comando que modifica datos de la consulta que los lee, usando la misma base de datos.
+
+#### Paso 03.3: crear los contratos de dominio
+
+En `regulations.domain.services` crear estas interfaces:
+
+- [OrbitThresholdCommandService.java](src/main/java/com/spire/platform/u20221e121/regulations/domain/services/OrbitThresholdCommandService.java): `void handle(SeedOrbitThresholdsCommand command)`.
+- [OrbitThresholdQueryService.java](src/main/java/com/spire/platform/u20221e121/regulations/domain/services/OrbitThresholdQueryService.java): `Optional<OrbitThreshold> handle(GetOrbitThresholdByOrbitClassQuery query)`.
+
+Estos contratos declaran qué operaciones ofrece el dominio. Sus implementaciones, anotaciones Spring y coordinación con persistencia van en application.
+
+#### Paso 03.4: crear el repositorio JPA
+
+Crear `regulations.infrastructure.persistence.jpa.repositories` y [OrbitThresholdRepository.java](src/main/java/com/spire/platform/u20221e121/regulations/infrastructure/persistence/jpa/repositories/OrbitThresholdRepository.java).
+
+Extender `JpaRepository<OrbitThreshold, Long>` y declarar:
+
+```java
+boolean existsByOrbitClass(String orbitClass);
+Optional<OrbitThreshold> findByOrbitClass(String orbitClass);
+```
+
+Spring Data implementa esas consultas a partir de los nombres de métodos. La primera evita volver a insertar una clase orbital al reiniciar. La segunda permitirá consultar su límite cuando se implemente missions. El repositorio permanece dentro de regulations; missions accederá después mediante una ACL y la interfaz pública que se añadirá en su integración.
+
+#### Paso 03.5: implementar los servicios
+
+En `regulations.application.internal.commandservices` crear [OrbitThresholdCommandServiceImpl.java](src/main/java/com/spire/platform/u20221e121/regulations/application/internal/commandservices/OrbitThresholdCommandServiceImpl.java).
+
+1. Implementar OrbitThresholdCommandService, usar `@Service` e inyectar el repositorio por constructor.
+2. En `handle`, usar `@Transactional` y preparar LEO 300, MEO 450 y GEO 600, en ese orden.
+3. Para cada valor, llamar a `existsByOrbitClass` y guardar solamente si no existe.
+
+Así se completan valores iniciales faltantes sin duplicar ni sobrescribir configuración existente. Los IDs se generan en MySQL: no se asignan manualmente.
+
+En `regulations.application.internal.queryservices` crear [OrbitThresholdQueryServiceImpl.java](src/main/java/com/spire/platform/u20221e121/regulations/application/internal/queryservices/OrbitThresholdQueryServiceImpl.java). Implementar el contrato de consulta, inyectar el repositorio y delegar en `findByOrbitClass`, usando `@Transactional(readOnly = true)`. Una clase no registrada devuelve Optional.empty; no se inventa un límite.
+
+#### Paso 03.6: cargar valores al iniciar
+
+En `regulations.application.internal.eventhandlers` crear [ApplicationReadyEventHandler.java](src/main/java/com/spire/platform/u20221e121/regulations/application/internal/eventhandlers/ApplicationReadyEventHandler.java).
+
+1. Marcar el manejador con `@Service` e inyectar OrbitThresholdCommandService.
+2. Añadir `@EventListener` a un método que recibe ApplicationReadyEvent.
+3. Desde ese método, ejecutar `orbitThresholdCommandService.handle(new SeedOrbitThresholdsCommand())`.
+4. Escribir mensajes de inicio y finalización en el log, en inglés.
+
+Flujo implementado:
+
+```text
+ApplicationReadyEvent
+  → ApplicationReadyEventHandler
+  → SeedOrbitThresholdsCommand
+  → OrbitThresholdCommandServiceImpl
+  → existsByOrbitClass / save
+  → MySQL: orbit_thresholds
+```
+
+Es el mismo patrón de la carga inicial de roles de Learning Center Platform, adaptado a los límites orbitales. No se inserta la información desde un controller ni desde un SQL ejecutado a mano.
+
+#### Paso 03.7: comprobar en MySQL y después de reiniciar
+
+1. Detener la copia anterior de esta aplicación antes de compilar el JAR en Windows, manteniendo MySQL iniciado.
+2. Ejecutar `mvnw.cmd -B clean package` con JDK 24.
+3. Ejecutar `scripts/run-local.ps1` y esperar el mensaje `Default orbit thresholds verified.`.
+4. En MySQL Workbench, conectarse al servidor local con las credenciales configuradas y ejecutar:
+
+```sql
+USE spire;
+SELECT id, orbit_class, max_safe_duration
+FROM orbit_thresholds
+ORDER BY id;
+```
+
+En una base nueva el resultado esperado es:
+
+| id | orbit_class | max_safe_duration |
+| ---: | --- | ---: |
+| 1 | LEO | 300 |
+| 2 | MEO | 450 |
+| 3 | GEO | 600 |
+
+5. Detener y volver a iniciar únicamente la aplicación, sin borrar la base de datos.
+6. Repetir el SELECT: deben conservarse los mismos IDs y valores, con tres filas en total.
+7. Comprobar además que no hay clases duplicadas:
+
+```sql
+SELECT orbit_class, COUNT(*) AS total
+FROM orbit_thresholds
+GROUP BY orbit_class
+HAVING COUNT(*) > 1;
+```
+
+Esta última consulta debe devolver cero filas. `SHOW CREATE TABLE orbit_thresholds;` permite confirmar la llave primaria autogenerada, columnas obligatorias y la restricción única de orbit_class. No es necesario borrar ni volver a crear la tabla para verificar el reinicio.
+
+Swagger seguirá sin operaciones de negocio: los límites se verifican en MySQL, no a través de un endpoint adicional. La consulta de servicio se utilizará al integrar missions.
+
+**Resultado verificado del commit 03:** compilación y empaquetado correctos con Java 24; arranque conectado a MySQL; tabla `orbit_thresholds` con ID BIGINT autogenerado, campos obligatorios y restricción única de clase orbital. La carga automática guardó exactamente `1–LEO–300`, `2–MEO–450` y `3–GEO–600`. Tras reiniciar la aplicación, se compararon ambos resultados: mismos IDs y valores, tres filas en total y cero clases duplicadas. Swagger respondió HTTP 200 y OpenAPI mantuvo cero rutas de negocio. Las capturas de resultados y las credenciales de comprobación quedaron en `.local/`, fuera de Git.
+
+#### Paso 03.8: avance de la rúbrica
+
+La carga inicial de OrbitThreshold ya aporta una regla del enunciado y evidencia real de persistencia, nomenclatura y organización de regulations. C04 sigue parcial: aún faltan las reglas de misiones, alertas y la integración entre contextos. No se cuentan puntos de los endpoints porque no están implementados.
+
+**Acumulado conservador estimado: 2/20**, correspondientes a C01; se registra el avance parcial de C04, C05 y C06 sin asignar una nota cerrada a esos criterios. La nota real la asigna el docente.
+
+### Siguiente contexto: missions, minutos 45-60
+
+El siguiente bloque modelará MissionAssignment, SatelliteCode como UUID versión 4 embebido, el estado y el comando de creación. Después se integrará la consulta del límite mediante ACL. Monitoring vendrá tras el registro de misiones, para completar las alertas y su consulta.
