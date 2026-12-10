@@ -10,6 +10,8 @@ import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,6 +22,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 /**
  * Represents a mission assignment and protects its locally verifiable invariants.
@@ -29,6 +32,8 @@ import java.time.LocalDateTime;
  */
 @Getter
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_mission_satellite_requested_day",
+        columnNames = {"satellite_code", "requested_day"}))
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MissionAssignment extends AuditableAbstractAggregateRoot<MissionAssignment> {
 
@@ -56,6 +61,11 @@ public class MissionAssignment extends AuditableAbstractAggregateRoot<MissionAss
     @PastOrPresent
     @Column(nullable = false)
     private LocalDateTime requestedAt;
+
+    // Internal database-generated key; never accepted from or exposed to API clients.
+    @Column(name = "requested_day", insertable = false, updatable = false,
+            columnDefinition = "date GENERATED ALWAYS AS (DATE(requested_at)) STORED")
+    private LocalDate requestedDay;
 
     /**
      * Creates a valid mission from registration input without generating its satellite code.

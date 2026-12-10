@@ -381,6 +381,23 @@ Orden para repetirlo solo: **value object → enum → command → aggregate →
 
 **Estimación conservadora en este punto: 2/20**, más avance parcial de C04-C06. No se acredita el POST antes de implementarlo y comprobarlo.
 
-### Siguiente paso de missions: minutos 60-75
+### Commit 05: servicio de missions y ACL, minutos 60-75
 
-Repositorio, duplicidad diaria, servicio de registro y consulta del límite de regulations mediante ACL. Después se añadirá el POST y se integrará monitoring.
+**Contexto trabajado: missions, con interfaz pública de regulations.** Mensaje: `feat(missions): enforce daily uniqueness and integrate regulations ACL`.
+
+1. Crear `regulations.interfaces.acl.RegulationsContextFacade`, que ofrece `Optional<Integer> fetchMaxSafeDurationByOrbitClass(String)`. Implementarlo en `regulations.application.acl` utilizando el QueryService del propio contexto. Se devuelve un número, no la entidad JPA.
+2. Crear `missions.application.internal.outboundservices.acl.ExternalOrbitThresholdService`. Inyectar solamente la facade pública anterior; traducir un Optional vacío a UnknownOrbitClassException. Este adaptador es la ACL que evita que missions acceda al repositorio de regulations.
+3. Crear `missions.infrastructure.persistence.jpa.repositories.MissionAssignmentRepository`, extendiendo JpaRepository. Añadir `existsBySatelliteCode_ValueAndRequestedDay(UUID, LocalDate)`; el guion bajo indica que Spring Data debe recorrer el campo value del objeto embebido.
+4. Definir qué significa "mismo día": se utiliza el día calendario de requestedAt, sin hora. Se permite al mismo satélite tener misiones en días distintos. La fecha solicitada es una LocalDateTime sin zona y se interpreta como hora local de la aplicación.
+5. Proteger también la base: añadir al agregado un campo técnico `requestedDay` que MySQL calcula con `DATE(requested_at)`, insertable y updatable false. Añadir una restricción UNIQUE sobre satellite_code y requested_day. El cliente no manda este campo y la API no lo devuelve. Así dos peticiones concurrentes no pueden eludir la comprobación del servicio.
+6. Crear DuplicateMissionAssignmentException y UnknownOrbitClassException con mensajes en inglés. El manejo HTTP se implementa en el siguiente bloque.
+7. Crear el contrato MissionAssignmentCommandService en dominio y su implementación `@Service` en application. El método `@Transactional` construye el agregado, consulta el límite por ACL, comprueba duplicidad y guarda con saveAndFlush para obtener identidad y auditoría antes de devolver la respuesta.
+8. Compilar y arrancar. Revisar SHOW CREATE TABLE mission_assignments: debe aparecer la columna calculada y la restricción única. El POST se añadirá a continuación para comprobar el comportamiento con peticiones reales.
+
+Flujo que debes poder reconstruir: **comando → agregado válido → ACL de regulations → comprobación satélite/día → repositorio → MySQL**. La consulta de límite ya se utiliza para rechazar clases desconocidas; la regla del 20 % se conectará cuando monitoring esté preparado.
+
+Este bloque aún no expone endpoints. La integración completa del caso de uso se verificará por HTTP en el bloque 06. Avance de reglas y organización parcial; estimación conservadora acumulada en esta etapa: **2/20**.
+
+### Siguiente paso: POST de missions, minutos 75-90
+
+Crear recursos REST, assemblers, controller y respuestas de error. La API solo expondrá el POST de misiones y posteriormente el GET de alertas.
