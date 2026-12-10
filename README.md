@@ -440,6 +440,29 @@ Este bloque aún no expone endpoints. La integración completa del caso de uso s
 
 Este bloque todavía no tiene GET ni genera alertas desde las misiones. La escritura real de alertas se verificará con el evento. Estimación conservadora en este punto: **6/20**, más avances parciales de C04-C06.
 
-### Siguiente paso: integración missions → monitoring, minutos 105-120
+### Commit 08: evento y ACL missions → monitoring, minutos 105-120
 
-Emitir el evento de subutilización y registrarlo mediante el manejador y la ACL de monitoring, sin acoplar repositorios de distintos contextos.
+**Contextos trabajados: missions y monitoring, mediante contratos públicos.** Mensaje: `feat(events): register underutilization alerts through monitoring ACL`.
+
+1. Crear `missions.domain.model.events.OrbitWindowUnderutilizedEvent` como record con código del satélite, clase orbital, duración y límite.
+2. Añadir evaluateOrbitWindow al agregado MissionAssignment. Exigir un límite positivo y comparar `(long) estimatedDuration * 5 < maxSafeDuration`: equivale a estrictamente menor al 20 %, evita errores de redondeo y desbordamiento de int.
+3. Si la condición se cumple, registrar el evento con addDomainEvent. No cambiar el status ni rechazar la misión. Para el resto de duraciones no registrar eventos.
+4. En MissionAssignmentCommandServiceImpl obtener el límite por ACL y llamar al método antes de saveAndFlush. Spring Data publica los eventos del agregado al guardarlo.
+5. Crear ExternalAlertService en la ACL saliente de missions. Depende solo de MonitoringContextFacade y solicita registrar SYSTEM_ERROR. El enum y la entidad de monitoring no salen de ese contexto.
+6. Crear OrbitWindowUnderutilizedEventHandler en application.internal.eventhandlers. Usar @EventListener y delegar en ExternalAlertService. El manejador es síncrono, no @Async ni AFTER_COMMIT: el servicio de alertas se une a la transacción de registro, de modo que misión y alerta se confirman o fallan juntas.
+7. Compilar, iniciar y enviar dos POST con satélites distintos: LEO 59 y LEO 60. Ambos deben devolver 201 y conservar SCHEDULED. Consultar alerts en MySQL: solo el satélite con duración 59 debe tener una alerta SYSTEM_ERROR con registeredAt y auditoría.
+8. Al revisar SQL se detectó que forzar UTC en la conexión podía desplazar el día de un LocalDateTime. Se configuró `connectionTimeZone=LOCAL&preserveInstants=false` para conservar su representación local en columnas DATETIME. Esto es importante porque requested_day se calcula en MySQL; debe coincidir con el día de requestedAt. [Referencia de MySQL](https://dev.mysql.com/blog-archive/support-for-date-time-types-in-connector-j-8-0/).
+9. Se verificó una misión de las 23:30 y un segundo intento del mismo satélite a las 00:05 del mismo día: 201 y 409 respectivamente; SQL conserva requested_at 23:30 y requested_day del día indicado.
+
+```text
+POST → servicio de missions → límite por ACL de regulations
+  → agregado registra OrbitWindowUnderutilizedEvent → saveAndFlush
+  → manejador → ExternalAlertService → MonitoringContextFacade
+  → CreateAlertCommand → servicio de monitoring → alerts
+```
+
+**Resultado comprobado:** 59 → una alerta SYSTEM_ERROR; 60 → ninguna; ambas misiones se registran. La comprobación inicial de esos valores quedó en SQL. Se verificó además la duplicidad del día cerca de medianoche. Las pruebas finales repetirán las fronteras LEO, MEO y GEO por HTTP. Estimación conservadora antes del GET: **6/20**, con reglas e integración parcialmente cubiertas; la revisión completa vendrá al final.
+
+### Siguiente contexto: monitoring, GET de alertas, minutos 120-135
+
+Exponer únicamente GET `/api/v1/alerts`, convertir las entidades a recursos con assembler e incluir fechas de registro y auditoría.

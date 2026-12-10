@@ -26,11 +26,12 @@ public class MissionAssignmentCommandServiceImpl implements MissionAssignmentCom
     @Transactional
     public MissionAssignment handle(CreateMissionAssignmentCommand command) {
         var mission = new MissionAssignment(command);
-        thresholdService.fetchMaxSafeDuration(mission.getOrbitClass());
+        int maxSafeDuration = thresholdService.fetchMaxSafeDuration(mission.getOrbitClass());
         if (repository.existsBySatelliteCode_ValueAndRequestedDay(
                 mission.getSatelliteCode().value(), mission.getRequestedAt().toLocalDate())) {
             throw new DuplicateMissionAssignmentException();
         }
+        mission.evaluateOrbitWindow(maxSafeDuration);
         return repository.saveAndFlush(mission);
     }
 }

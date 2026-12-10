@@ -1,6 +1,7 @@
 package com.spire.platform.u20221e121.missions.domain.model.aggregates;
 
 import com.spire.platform.u20221e121.missions.domain.model.commands.CreateMissionAssignmentCommand;
+import com.spire.platform.u20221e121.missions.domain.model.events.OrbitWindowUnderutilizedEvent;
 import com.spire.platform.u20221e121.missions.domain.model.valueobjects.MissionAssignmentStatus;
 import com.spire.platform.u20221e121.shared.domain.model.valueobjects.SatelliteCode;
 import com.spire.platform.u20221e121.shared.domain.model.aggregates.AuditableAbstractAggregateRoot;
@@ -93,5 +94,21 @@ public class MissionAssignment extends AuditableAbstractAggregateRoot<MissionAss
         this.estimatedDuration = command.estimatedDuration();
         this.status = command.status();
         this.requestedAt = command.requestedAt();
+    }
+
+    /**
+     * Registers an event only when the duration is strictly below twenty percent.
+     * The mission status is preserved, and no rejection rule is inferred.
+     *
+     * @param maxSafeDuration positive threshold supplied through regulations' ACL
+     */
+    public void evaluateOrbitWindow(int maxSafeDuration) {
+        if (maxSafeDuration <= 0) {
+            throw new IllegalArgumentException("Maximum safe duration must be positive.");
+        }
+        if ((long) estimatedDuration * 5 < maxSafeDuration) {
+            addDomainEvent(new OrbitWindowUnderutilizedEvent(satelliteCode.value().toString(),
+                    orbitClass, estimatedDuration, maxSafeDuration));
+        }
     }
 }
