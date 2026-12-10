@@ -398,6 +398,33 @@ Flujo que debes poder reconstruir: **comando → agregado válido → ACL de reg
 
 Este bloque aún no expone endpoints. La integración completa del caso de uso se verificará por HTTP en el bloque 06. Avance de reglas y organización parcial; estimación conservadora acumulada en esta etapa: **2/20**.
 
-### Siguiente paso: POST de missions, minutos 75-90
+### Commit 06: POST de missions, minutos 75-90
 
-Crear recursos REST, assemblers, controller y respuestas de error. La API solo expondrá el POST de misiones y posteriormente el GET de alertas.
+**Contexto trabajado: missions, capa interfaces; shared para errores.** Mensaje: `feat(api): expose mission registration and structured errors`.
+
+1. Crear `missions.interfaces.rest.resources.CreateMissionAssignmentResource` como record con los cinco datos de entrada. Aplicar @NotBlank, @NotNull, @Positive y @PastOrPresent con mensajes explícitos en inglés. El UUID versión 4 se valida al construir SatelliteCode, no solo con una expresión regular superficial.
+2. Crear MissionAssignmentResource con ID, satelliteCode String, clase orbital, duración, estado, requestedAt y las dos fechas de auditoría. Excluir el campo técnico requestedDay y cualquier detalle de persistencia.
+3. Crear `interfaces.rest.transform.CreateMissionAssignmentCommandFromResourceAssembler` con un método estático para transformar el recurso en comando. Crear MissionAssignmentResourceFromEntityAssembler para la salida, convirtiendo UUID a String. Los assemblers solo transforman: no consultan ni guardan datos.
+4. Crear MissionAssignmentsController en interfaces.rest. Inyectar MissionAssignmentCommandService y definir @RequestMapping con `/api/v1/mission-assignments`. Añadir únicamente @PostMapping, consumes/produces application/json, @Valid y @RequestBody.
+5. Dentro del método: transformar recurso → comando, invocar handle y transformar entidad → respuesta. Devolver ResponseEntity con HTTP 201. No incluir reglas del negocio dentro del controller.
+6. Documentar el endpoint en inglés con @Tag, @Operation y respuestas 201, 400 y 409. SpringDoc obtiene el esquema de los records y el enum.
+7. En shared.interfaces.rest crear ErrorResource y GlobalExceptionHandler con @RestControllerAdvice: datos inválidos y JSON malformado → 400, duplicidad diaria → 409, fallo inesperado → 500 sin detalles SQL ni stack trace. La restricción única de MySQL también se traduce a 409 si dos peticiones superan simultáneamente la comprobación previa.
+8. Compilar, iniciar y enviar el siguiente cuerpo en Swagger o Postman a POST `/api/v1/mission-assignments`. Si repites el mismo satélite y día, usa otro UUID o cambia el día para crear otra misión válida.
+
+```json
+{
+  "satelliteCode": "02c0ff08-e261-4e12-a602-5ad0eac4d801",
+  "orbitClass": "LEO",
+  "estimatedDuration": 100,
+  "status": "SCHEDULED",
+  "requestedAt": "2025-12-01T10:00:00"
+}
+```
+
+**Comprobación real del bloque:** registro válido 201 con ID y auditoría; mismo satélite/día 409; UUID inválido 400. Se comprobó una escritura real del UUID embebido y los timestamps. La fecha solicitada se conserva; no se sustituye por la fecha de creación.
+
+**Estimación provisional: 6/20** (C01 2 + C02 4), sujeta a verificación final e integración de las reglas y a evaluación del docente. Las alertas y el evento del 20 % siguen pendientes.
+
+### Siguiente contexto: monitoring, minutos 90-105
+
+Preparar el agregado Alert y su servicio de registro. Después conectar el evento de missions y añadir el GET solicitado.
